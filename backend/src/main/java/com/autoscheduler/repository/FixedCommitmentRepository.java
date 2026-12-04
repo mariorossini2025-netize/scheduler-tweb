@@ -7,9 +7,11 @@ import java.time.LocalDate;
 import java.util.List;
 
 public interface FixedCommitmentRepository extends JpaRepository<FixedCommitment, Long> {
+
     List<FixedCommitment> findByOwnerUserId(Long ownerUserId);
 
-    List<FixedCommitment> findByOwnerUserIdAndStartTimeLessThanEqualAndEndTimeGreaterThanEqual(
+    // Finds all commitments whose [startDate, endDate] overlaps [weekStart, weekEnd]
+    List<FixedCommitment> findByOwnerUserIdAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
             Long ownerUserId,
             LocalDate weekEnd,
             LocalDate weekStart
