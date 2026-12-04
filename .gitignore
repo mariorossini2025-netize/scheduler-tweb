@@ -1,6 +1,7 @@
 # Backend (Maven / Java / H2)
 backend/target/
 backend/data/
+data/
 *.mv.db
 *.trace.db
 *.log
