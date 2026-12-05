@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { authApi, getStoredToken, setStoredToken } from './api/client';
+import { CoordinatorWorkspace } from './components/CoordinatorWorkspace';
 import { LoginView } from './components/LoginView';
 import { Navbar } from './components/Navbar';
 import { UserWorkspace } from './components/UserWorkspace';
@@ -82,15 +83,10 @@ export default function App() {
         />
 
         {currentUser.role === 'COORDINATOR' ? (
-            <main className="page-container">
-              <div className="card">
-                <h2>Coordinator Workspace (Phase 7C)</h2>
-                <p>
-                  Authenticated as <strong>{currentUser.fullName}</strong> — selected week starting{' '}
-                  <strong>{selectedWeek}</strong>.
-                </p>
-              </div>
-            </main>
+            <CoordinatorWorkspace
+                selectedWeek={selectedWeek}
+                onUnauthorized={handleUnauthorized}
+            />
         ) : (
             <UserWorkspace selectedWeek={selectedWeek} onUnauthorized={handleUnauthorized} />
         )}
