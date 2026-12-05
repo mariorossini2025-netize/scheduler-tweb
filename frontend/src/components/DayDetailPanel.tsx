@@ -15,7 +15,10 @@ interface DayDetailPanelProps {
     unscheduledTasks: UnscheduledTaskDto[];
     readOnly?: boolean;
     busyBlockId?: number | null;
+    busyCommitmentId?: number | null;
     onUpdateBlockStatus?: (blockId: number, status: BlockStatus) => void;
+    onDeleteCommitment?: (commitmentId: number) => void;
+    onCoordinatorDeleteItem?: (type: 'task' | 'commitment', id: number) => void;
 }
 
 export function DayDetailPanel({
@@ -26,7 +29,10 @@ export function DayDetailPanel({
                                    unscheduledTasks,
                                    readOnly = false,
                                    busyBlockId = null,
+                                   busyCommitmentId = null,
                                    onUpdateBlockStatus,
+                                   onDeleteCommitment,
+                                   onCoordinatorDeleteItem,
                                }: DayDetailPanelProps) {
     const dayCommitments = commitments
         .filter((c) => c.date === selectedDay)
@@ -59,25 +65,55 @@ export function DayDetailPanel({
                 <p className="workspace-meta">No fixed commitments or scheduled blocks on this day.</p>
             ) : (
                 <div className="detail-list">
-                    {dayCommitments.map((comm) => (
-                        <div
-                            key={`detail-fixed-${comm.commitmentId}-${comm.startTime}`}
-                            className="detail-entry"
-                            style={{ borderLeftColor: comm.mandatory ? '#d97706' : '#475569' }}
-                        >
-                            <div className="detail-entry-top">
-                                <span className="detail-entry-title">{comm.title}</span>
-                                {comm.mandatory && <span className="badge badge-mandatory">Mandatory</span>}
+                    {dayCommitments.map((comm) => {
+                        const isDeleting = busyCommitmentId === comm.commitmentId;
+                        return (
+                            <div
+                                key={`detail-fixed-${comm.commitmentId}-${comm.startTime}`}
+                                className="detail-entry"
+                                style={{ borderLeftColor: comm.mandatory ? '#d97706' : '#475569' }}
+                            >
+                                <div className="detail-entry-top">
+                                    <span className="detail-entry-title">{comm.title}</span>
+                                    {comm.mandatory && <span className="badge badge-mandatory">Mandatory</span>}
+                                </div>
+                                <div className="calendar-item-meta">
+                  <span>
+                    {formatTime(comm.startTime)}–{formatTime(comm.endTime)} · Fixed ·{' '}
+                      {comm.stressLoad} stress
+                  </span>
+                                </div>
+                                {comm.description && <p className="detail-entry-desc">{comm.description}</p>}
+                                <div className="calendar-item-meta">Created by {comm.createdByName}</div>
+
+                                {!readOnly && !comm.mandatory && onDeleteCommitment && (
+                                    <div className="calendar-item-actions" style={{ marginTop: '0.45rem' }}>
+                                        <button
+                                            type="button"
+                                            className="mini-btn"
+                                            disabled={isDeleting}
+                                            onClick={() => onDeleteCommitment(comm.commitmentId)}
+                                        >
+                                            {isDeleting ? 'Deleting...' : 'Delete Series'}
+                                        </button>
+                                    </div>
+                                )}
+
+                                {readOnly && comm.mandatory && onCoordinatorDeleteItem && (
+                                    <div className="calendar-item-actions" style={{ marginTop: '0.45rem' }}>
+                                        <button
+                                            type="button"
+                                            className="mini-btn mini-btn-skip"
+                                            disabled={isDeleting}
+                                            onClick={() => onCoordinatorDeleteItem('commitment', comm.commitmentId)}
+                                        >
+                                            {isDeleting ? 'Removing...' : 'Remove Mandatory Commitment'}
+                                        </button>
+                                    </div>
+                                )}
                             </div>
-                            <div className="calendar-item-meta">
-                <span>
-                  {formatTime(comm.startTime)}–{formatTime(comm.endTime)} · Fixed · {comm.stressLoad} stress
-                </span>
-                            </div>
-                            {comm.description && <p className="detail-entry-desc">{comm.description}</p>}
-                            <div className="calendar-item-meta">Created by {comm.createdByName}</div>
-                        </div>
-                    ))}
+                        );
+                    })}
 
                     {dayBlocks.map((block) => {
                         const isBusy = busyBlockId === block.id;
@@ -103,8 +139,8 @@ export function DayDetailPanel({
                                 </div>
                                 <div className="calendar-item-meta">
                   <span>
-                    {formatTime(block.startTime)}–{formatTime(block.endTime)} · {block.categoryName} ·{' '}
-                      {block.stressLoad} stress · P{block.importance}
+                    {formatTime(block.startTime)}–{formatTime(block.endTime)} ·{' '}
+                      {block.categoryName} · {block.stressLoad} stress · P{block.importance}
                   </span>
                                     {block.mandatory && <span className="badge badge-mandatory">Mandatory</span>}
                                 </div>
@@ -143,6 +179,18 @@ export function DayDetailPanel({
                                         )}
                                     </div>
                                 )}
+
+                                {readOnly && block.mandatory && onCoordinatorDeleteItem && (
+                                    <div className="calendar-item-actions" style={{ marginTop: '0.45rem' }}>
+                                        <button
+                                            type="button"
+                                            className="mini-btn mini-btn-skip"
+                                            onClick={() => onCoordinatorDeleteItem('task', block.taskId)}
+                                        >
+                                            Remove Mandatory Task
+                                        </button>
+                                    </div>
+                                )}
                             </div>
                         );
                     })}
@@ -159,13 +207,26 @@ export function DayDetailPanel({
                 ) : (
                     unscheduledTasks.map((item) => (
                         <div key={item.task.id} className="unscheduled-item">
-                            <strong>{item.task.title}</strong> ({item.task.estimatedMinutes} min,{' '}
-                            {item.task.totalStress} str)
-                            {item.task.mandatory && (
-                                <span className="badge badge-mandatory" style={{ marginLeft: '0.4rem' }}>
-                  Mandatory
-                </span>
-                            )}
+                            <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem' }}>
+                                <div>
+                                    <strong>{item.task.title}</strong> ({item.task.estimatedMinutes} min,{' '}
+                                    {item.task.totalStress} str)
+                                    {item.task.mandatory && (
+                                        <span className="badge badge-mandatory" style={{ marginLeft: '0.4rem' }}>
+                      Mandatory
+                    </span>
+                                    )}
+                                </div>
+                                {readOnly && item.task.mandatory && onCoordinatorDeleteItem && (
+                                    <button
+                                        type="button"
+                                        className="mini-btn"
+                                        onClick={() => onCoordinatorDeleteItem('task', item.task.id)}
+                                    >
+                                        Remove
+                                    </button>
+                                )}
+                            </div>
                             <span className="unscheduled-reason">{item.reason}</span>
                         </div>
                     ))

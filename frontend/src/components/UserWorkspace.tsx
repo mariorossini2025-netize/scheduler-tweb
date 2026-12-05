@@ -2,15 +2,21 @@ import { useCallback, useEffect, useState } from 'react';
 import { ApiError, planningApi, scheduleApi } from '../api/client';
 import type {
     BlockStatus,
+    FixedCommitmentRequest,
     TaskCategoryDto,
     TaskDto,
+    TaskRequest,
     TaskStatus,
+    UpdateProfileRequest,
     WeeklyScheduleResponse,
 } from '../types/models';
+import { CommitmentFormModal } from './CommitmentFormModal';
 import { DailyStressMeter } from './DailyStressMeter';
 import { DayDetailPanel } from './DayDetailPanel';
+import { ProfileSettingsModal } from './ProfileSettingsModal';
 import { TaskBacklogPanel } from './TaskBacklogPanel';
 import type { MandatoryFilter } from './TaskBacklogPanel';
+import { TaskFormModal } from './TaskFormModal';
 import { WeeklyCalendarGrid } from './WeeklyCalendarGrid';
 
 interface UserWorkspaceProps {
@@ -29,11 +35,18 @@ export function UserWorkspace({ selectedWeek, onUnauthorized }: UserWorkspacePro
     const [categoryFilter, setCategoryFilter] = useState<number | null>(null);
     const [mandatoryFilter, setMandatoryFilter] = useState<MandatoryFilter>('ALL');
 
+    // Modal state
+    const [taskModalOpen, setTaskModalOpen] = useState(false);
+    const [editingTask, setEditingTask] = useState<TaskDto | null>(null);
+    const [commitmentModalOpen, setCommitmentModalOpen] = useState(false);
+    const [profileModalOpen, setProfileModalOpen] = useState(false);
+
     const [loadingSchedule, setLoadingSchedule] = useState(true);
     const [loadingTasks, setLoadingTasks] = useState(true);
     const [generating, setGenerating] = useState(false);
     const [busyBlockId, setBusyBlockId] = useState<number | null>(null);
     const [busyTaskId, setBusyTaskId] = useState<number | null>(null);
+    const [busyCommitmentId, setBusyCommitmentId] = useState<number | null>(null);
     const [errorBanner, setErrorBanner] = useState<string | null>(null);
     const [infoBanner, setInfoBanner] = useState<string | null>(null);
 
@@ -52,12 +65,10 @@ export function UserWorkspace({ selectedWeek, onUnauthorized }: UserWorkspacePro
         [onUnauthorized]
     );
 
-    // Reset selected day when week changes
     useEffect(() => {
         setSelectedDay(selectedWeek);
     }, [selectedWeek]);
 
-    // Load categories once
     useEffect(() => {
         let cancelled = false;
         planningApi
@@ -121,7 +132,6 @@ export function UserWorkspace({ selectedWeek, onUnauthorized }: UserWorkspacePro
         setInfoBanner(null);
         try {
             const updatedSchedule = await scheduleApi.generateSchedule(selectedWeek);
-            // Simultaneous update across DailyStressMeter, WeeklyCalendarGrid, DayDetailPanel, and TaskBacklogPanel
             setSchedule(updatedSchedule);
             await loadTasks();
 
@@ -150,6 +160,27 @@ export function UserWorkspace({ selectedWeek, onUnauthorized }: UserWorkspacePro
         }
     }
 
+    async function handleSaveTask(payload: TaskRequest) {
+        setErrorBanner(null);
+        setInfoBanner(null);
+        try {
+            if (editingTask) {
+                await planningApi.updateTask(editingTask.id, payload);
+                setInfoBanner('Task updated. Run Auto-Schedule to apply constraint changes.');
+            } else {
+                await planningApi.createTask(payload);
+                setInfoBanner('Task created and added to your backlog.');
+            }
+            await Promise.all([loadSchedule(), loadTasks()]);
+        } catch (err) {
+            if (err instanceof ApiError && err.status === 401) {
+                onUnauthorized();
+                return;
+            }
+            throw err;
+        }
+    }
+
     async function handleDeleteTask(taskId: number) {
         setBusyTaskId(taskId);
         setErrorBanner(null);
@@ -163,6 +194,63 @@ export function UserWorkspace({ selectedWeek, onUnauthorized }: UserWorkspacePro
         } finally {
             setBusyTaskId(null);
         }
+    }
+
+    async function handleCreateCommitment(payload: FixedCommitmentRequest) {
+        setErrorBanner(null);
+        setInfoBanner(null);
+        try {
+            await planningApi.createCommitment(payload);
+            await loadSchedule();
+            setInfoBanner('Fixed commitment added to your calendar.');
+        } catch (err) {
+            if (err instanceof ApiError && err.status === 401) {
+                onUnauthorized();
+                return;
+            }
+            throw err;
+        }
+    }
+
+    async function handleDeleteCommitment(commitmentId: number) {
+        setBusyCommitmentId(commitmentId);
+        setErrorBanner(null);
+        setInfoBanner(null);
+        try {
+            await planningApi.deleteCommitment(commitmentId);
+            await loadSchedule();
+            setInfoBanner('Fixed commitment series deleted.');
+        } catch (err) {
+            handleApiError(err, 'Failed to delete fixed commitment.');
+        } finally {
+            setBusyCommitmentId(null);
+        }
+    }
+
+    async function handleSaveProfile(payload: UpdateProfileRequest) {
+        setErrorBanner(null);
+        setInfoBanner(null);
+        try {
+            await planningApi.updateProfile(payload);
+            await loadSchedule();
+            setInfoBanner('Stress profile updated. Daily meters now reflect the new budget.');
+        } catch (err) {
+            if (err instanceof ApiError && err.status === 401) {
+                onUnauthorized();
+                return;
+            }
+            throw err;
+        }
+    }
+
+    function openNewTaskModal() {
+        setEditingTask(null);
+        setTaskModalOpen(true);
+    }
+
+    function openEditTaskModal(task: TaskDto) {
+        setEditingTask(task);
+        setTaskModalOpen(true);
     }
 
     const selectedDaySummary = schedule?.dailyStressSummaries.find((d) => d.date === selectedDay);
@@ -186,6 +274,29 @@ export function UserWorkspace({ selectedWeek, onUnauthorized }: UserWorkspacePro
                 </div>
 
                 <div className="workspace-actions">
+                    <button
+                        type="button"
+                        className="btn btn-secondary"
+                        disabled={categories.length === 0}
+                        onClick={openNewTaskModal}
+                    >
+                        + New Task
+                    </button>
+                    <button
+                        type="button"
+                        className="btn btn-secondary"
+                        onClick={() => setCommitmentModalOpen(true)}
+                    >
+                        + Fixed Commitment
+                    </button>
+                    <button
+                        type="button"
+                        className="btn btn-secondary"
+                        disabled={!schedule}
+                        onClick={() => setProfileModalOpen(true)}
+                    >
+                        Stress Profile
+                    </button>
                     <button
                         type="button"
                         className="btn btn-primary"
@@ -239,7 +350,9 @@ export function UserWorkspace({ selectedWeek, onUnauthorized }: UserWorkspacePro
                                 blocks={schedule.scheduledBlocks}
                                 unscheduledTasks={schedule.unscheduledTasks}
                                 busyBlockId={busyBlockId}
+                                busyCommitmentId={busyCommitmentId}
                                 onUpdateBlockStatus={(blockId, status) => void handleUpdateBlockStatus(blockId, status)}
+                                onDeleteCommitment={(id) => void handleDeleteCommitment(id)}
                             />
                         </div>
                     </>
@@ -258,7 +371,36 @@ export function UserWorkspace({ selectedWeek, onUnauthorized }: UserWorkspacePro
                 onCategoryFilterChange={setCategoryFilter}
                 onMandatoryFilterChange={setMandatoryFilter}
                 onDeleteTask={(taskId) => void handleDeleteTask(taskId)}
+                onEditTask={openEditTaskModal}
             />
+
+            {taskModalOpen && categories.length > 0 && (
+                <TaskFormModal
+                    categories={categories}
+                    initialTask={editingTask}
+                    onClose={() => {
+                        setTaskModalOpen(false);
+                        setEditingTask(null);
+                    }}
+                    onSubmit={handleSaveTask}
+                />
+            )}
+
+            {commitmentModalOpen && (
+                <CommitmentFormModal
+                    defaultStartDate={selectedWeek}
+                    onClose={() => setCommitmentModalOpen(false)}
+                    onSubmit={handleCreateCommitment}
+                />
+            )}
+
+            {profileModalOpen && schedule && (
+                <ProfileSettingsModal
+                    profile={schedule.profile}
+                    onClose={() => setProfileModalOpen(false)}
+                    onSubmit={handleSaveProfile}
+                />
+            )}
         </main>
     );
 }
