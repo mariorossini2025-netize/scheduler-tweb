@@ -1,0 +1,92 @@
+/* Coordinator Roster & Supervision Banner */
+.roster-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 0.85rem;
+    margin-bottom: 1.2rem;
+}
+
+.student-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding: 0.9rem 1rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.student-card:hover {
+    border-color: var(--coordinator);
+}
+
+.student-card.selected {
+    border-color: var(--coordinator);
+    box-shadow: 0 0 0 2px var(--coordinator-soft);
+}
+
+.student-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.5rem;
+}
+
+.student-card-name {
+    font-weight: 700;
+    font-size: 0.98rem;
+    color: var(--text);
+}
+
+.student-card-username {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+
+.student-card-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+
+.student-metric-pill {
+    padding: 0.2rem 0.48rem;
+    border-radius: 6px;
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-weight: 600;
+}
+
+.coordinator-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem;
+    margin-bottom: 1rem;
+    padding: 0.85rem 1.05rem;
+    background: var(--coordinator-soft);
+    border: 1px solid #ddd6fe;
+    border-radius: var(--radius);
+}
+
+.coordinator-banner-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--coordinator);
+}
+
+.coordinator-banner-sub {
+    margin: 0.15rem 0 0;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+}

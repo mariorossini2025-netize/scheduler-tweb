@@ -1,0 +1,338 @@
+/* Daily Stress Meter */
+.stress-strip {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.65rem;
+    margin-bottom: 1.15rem;
+}
+
+.stress-day-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.7rem 0.75rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.stress-day-card:hover {
+    border-color: var(--primary);
+}
+
+.stress-day-card.selected {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px var(--primary-soft);
+}
+
+.stress-day-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.3rem;
+}
+
+.stress-day-name {
+    font-weight: 700;
+    font-size: 0.86rem;
+}
+
+.stress-day-date {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+}
+
+.stress-bar-track {
+    width: 100%;
+    height: 8px;
+    border-radius: 999px;
+    background: #e5eaf3;
+    overflow: hidden;
+}
+
+.stress-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.2s ease;
+}
+
+.stress-bar-ok {
+    background: var(--success);
+}
+
+.stress-bar-high {
+    background: #d97706;
+}
+
+.stress-bar-over {
+    background: var(--danger);
+}
+
+.stress-day-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.76rem;
+}
+
+.stress-numbers {
+    font-weight: 600;
+    color: var(--text);
+}
+
+.stress-status-ok {
+    color: var(--success);
+    font-weight: 600;
+}
+
+.stress-status-high {
+    color: var(--warning);
+    font-weight: 600;
+}
+
+.stress-status-over {
+    color: var(--danger);
+    font-weight: 700;
+}
+
+/* Main Calendar + Day Detail Split */
+.workspace-main-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 2.3fr) minmax(300px, 1fr);
+    gap: 1.15rem;
+    align-items: start;
+    margin-bottom: 1.25rem;
+}
+
+/* Weekly Calendar Grid */
+.calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.55rem;
+}
+
+.calendar-col {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-height: 320px;
+    padding: 0.55rem;
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.calendar-col:hover {
+    border-color: #b7c6e0;
+}
+
+.calendar-col.selected {
+    background: #f2f7ff;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px var(--primary-soft);
+}
+
+.calendar-col-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.82rem;
+}
+
+.calendar-col-header strong {
+    font-size: 0.86rem;
+}
+
+.calendar-empty {
+    margin: auto 0;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    padding: 1rem 0.25rem;
+}
+
+.calendar-item {
+    padding: 0.45rem 0.5rem;
+    border-radius: 7px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left-width: 4px;
+    font-size: 0.78rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.calendar-item-fixed {
+    background: #f1f5f9;
+    border-left-color: #475569;
+}
+
+.calendar-item-fixed.mandatory {
+    background: #fffbeb;
+    border-left-color: #d97706;
+}
+
+.calendar-item.completed {
+    opacity: 0.72;
+}
+
+.calendar-item.completed .calendar-item-title {
+    text-decoration: line-through;
+}
+
+.calendar-item.skipped {
+    opacity: 0.55;
+    border-style: dashed;
+}
+
+.calendar-item.block-highlighted {
+    box-shadow: 0 0 0 2px var(--primary);
+}
+
+.calendar-item.block-dimmed {
+    opacity: 0.35;
+}
+
+.calendar-item-time {
+    font-weight: 700;
+    color: var(--text-muted);
+    font-size: 0.72rem;
+}
+
+.calendar-item-title {
+    font-weight: 600;
+    color: var(--text);
+    word-break: break-word;
+}
+
+.calendar-item-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    align-items: center;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+}
+
+.calendar-item-actions {
+    display: flex;
+    gap: 0.3rem;
+    margin-top: 0.2rem;
+}
+
+.mini-btn {
+    padding: 0.16rem 0.4rem;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 0.7rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.mini-btn:hover:not(:disabled) {
+    background: var(--surface-muted);
+}
+
+.mini-btn-done {
+    border-color: #bbf7d0;
+    background: var(--success-soft);
+    color: var(--success);
+}
+
+.mini-btn-skip {
+    border-color: #fed7aa;
+    background: var(--warning-soft);
+    color: var(--warning);
+}
+
+/* Day Detail Panel */
+.detail-stress-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.9rem;
+    font-size: 0.82rem;
+}
+
+.detail-stat-chip {
+    padding: 0.28rem 0.55rem;
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+}
+
+.detail-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.detail-entry {
+    padding: 0.65rem 0.75rem;
+    border: 1px solid var(--border);
+    border-left-width: 4px;
+    border-radius: 8px;
+    background: var(--surface-muted);
+}
+
+.detail-entry-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.5rem;
+    margin-bottom: 0.25rem;
+}
+
+.detail-entry-title {
+    font-weight: 700;
+    font-size: 0.9rem;
+}
+
+.detail-entry-desc {
+    margin: 0.25rem 0 0.4rem;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+}
+
+.unscheduled-section {
+    margin-top: 1.15rem;
+    padding-top: 0.95rem;
+    border-top: 1px solid var(--border);
+}
+
+.unscheduled-item {
+    padding: 0.55rem 0.7rem;
+    border-radius: 8px;
+    background: var(--warning-soft);
+    border: 1px solid #fde68a;
+    font-size: 0.82rem;
+    margin-bottom: 0.5rem;
+}
+
+.unscheduled-reason {
+    color: var(--warning);
+    font-weight: 600;
+    display: block;
+    margin-top: 0.15rem;
+}
+
+@media (max-width: 1180px) {
+    .workspace-main-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .calendar-grid,
+    .stress-strip {
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    }
+}
