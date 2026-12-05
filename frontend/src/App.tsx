@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { authApi, getStoredToken, setStoredToken } from './api/client';
 import { LoginView } from './components/LoginView';
 import { Navbar } from './components/Navbar';
+import { UserWorkspace } from './components/UserWorkspace';
 import type { LoginResponse, UserSummaryDto } from './types/models';
 import { getCurrentWeekMonday } from './utils/dateUtils';
 
@@ -47,6 +48,11 @@ export default function App() {
     setCurrentUser(session.user);
   }
 
+  const handleUnauthorized = useCallback(() => {
+    setStoredToken(null);
+    setCurrentUser(null);
+  }, []);
+
   async function handleLogout() {
     try {
       await authApi.logout();
@@ -72,21 +78,22 @@ export default function App() {
             user={currentUser}
             selectedWeek={selectedWeek}
             onWeekChange={setSelectedWeek}
-            onLogout={handleLogout}
+            onLogout={() => void handleLogout()}
         />
-        <main className="page-container">
-          <div className="card">
-            <h2>
-              {currentUser.role === 'COORDINATOR'
-                  ? 'Coordinator Workspace (Phase 7)'
-                  : 'Student Workspace (Phase 7)'}
-            </h2>
-            <p>
-              Authenticated as <strong>{currentUser.fullName}</strong> ({currentUser.username}) —
-              selected week starting <strong>{selectedWeek}</strong>.
-            </p>
-          </div>
-        </main>
+
+        {currentUser.role === 'COORDINATOR' ? (
+            <main className="page-container">
+              <div className="card">
+                <h2>Coordinator Workspace (Phase 7C)</h2>
+                <p>
+                  Authenticated as <strong>{currentUser.fullName}</strong> — selected week starting{' '}
+                  <strong>{selectedWeek}</strong>.
+                </p>
+              </div>
+            </main>
+        ) : (
+            <UserWorkspace selectedWeek={selectedWeek} onUnauthorized={handleUnauthorized} />
+        )}
       </div>
   );
 }
